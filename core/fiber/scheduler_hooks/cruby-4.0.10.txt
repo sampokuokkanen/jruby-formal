@@ -1,0 +1,54 @@
+sleep: kernel_sleep(f) block(:sleep,f)
+sleep_zero: kernel_sleep(0) block(:sleep,0)
+mutex: kernel_sleep(f) block(:sleep,f) block(Mutex,nil) unblock(Mutex,fiber) b_in
+queue_pop: block(Queue,nil) unblock(Queue,fiber) [:pop, 1]
+queue_pop_timeout: block(Queue,f) [:pop, nil]
+sized_push: block(SizedQueue,nil) unblock(SizedQueue,fiber) [:pop, 0] pushed
+queue_close: block(Queue,nil) unblock(Queue,fiber) [:pop, nil]
+cv: kernel_sleep(nil) block(:sleep,nil) unblock(Mutex,fiber) woken
+cv_timeout: kernel_sleep(f) block(:sleep,f) [:wait, Integer]
+mutex_sleep_timeout: kernel_sleep(f) block(:sleep,f) [:sleep, "0"]
+thread_join: block(Thread,nil) unblock(Thread,fiber) joined
+thread_join_timeout: block(Thread,f) [:join, "nil"]
+thread_value: block(Thread,nil) unblock(Thread,fiber) [:value, :v]
+pipe: io_wait(IO,1,nil) io_close(9) [:read, "abc"]
+pipe_buffer: io_read(IO,buf,0,0) io_wait(IO,1,nil) io_write(IO,buf,0,0) io_close(10) io_read(IO,buf,0,0) [:read, "abc"]
+pipe_readpartial: io_read(IO,buf,0,0) io_wait(IO,1,nil) io_write(IO,buf,0,0) io_read(IO,buf,0,0) [:rp, "xy"]
+pipe_gets: io_read(IO,buf,0,0) io_wait(IO,1,nil) io_write(IO,buf,0,0) io_read(IO,buf,0,0) [:gets, "l1\n"]
+wait_readable_timeout: io_wait(IO,1,f) [:wr, "nil"]
+io_select: io_select(Array,nil,nil,f) block(Thread,nil) unblock(Thread,fiber) [:sel, "nil"]
+timeout: timeout_after(f,Timeout::ExitException,"execution expired",&) kernel_sleep(f) block(:sleep,f) Timeout::Error
+process_wait: process_wait(98179,0) block(Thread,nil) unblock(Thread,fiber) 3
+backtick: io_wait(IO,1,nil) io_close(18) process_wait(98191,0) block(Thread,nil) unblock(Thread,fiber) hi
+system: process_wait(98193,0) block(Thread,nil) unblock(Thread,fiber) true
+getaddrinfo: address_resolve("localhost") block(Thread,nil) unblock(Thread,fiber) true
+blocking_fiber: false
+io_close_wakes_reader: io_wait(IO,1,nil) fiber_interrupt(fiber,IOError) fiber_interrupt(fiber,IOError) kernel_sleep(nil) block(:sleep,nil) unblock(IO,fiber) unblock(IO,fiber) IOError io_close(20)
+file_read: blocking_operation_wait() block(Thread,nil) unblock(Thread,fiber) io_read(File,buf,0,0) io_close(20) # Whi
+puts: ok
+sleep_rational: kernel_sleep(Rational) block(:sleep,Rational)
+sleep_negative: kernel_sleep(-1) block(:sleep,-1)
+io_wait_events: io_wait(IO,1,f) [:wait, "nil"]
+io_wait_writable: io_wait(IO,4,f) [:ww, IO]
+pipe_fill_write: io_write(IO,buf,0,0) io_write(IO,buf,0,0) io_wait(IO,4,nil) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_wait(IO,1,nil) io_write(IO,buf,0,0) io_write(IO,buf,0,0) io_wait(IO,4,nil) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_wait(IO,1,nil) io_write(IO,buf,0,0) io_write(IO,buf,0,0) io_wait(IO,4,nil) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_wait(IO,1,nil) io_write(IO,buf,0,0) io_close(26) wrote io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_read(IO,buf,0,0) [:read, 200000]
+read_nonblock: wait_readable
+sysread: io_wait(IO,1,nil) [:sysread, "ab"]
+file_pread: blocking_operation_wait() block(Thread,nil) unblock(Thread,fiber) io_pread(File,buf,2,0,0) Whic io_close(30)
+file_write: blocking_operation_wait() block(Thread,nil) unblock(Thread,fiber) ok io_write(File,buf,0,0) io_close(30)
+copy_stream: blocking_operation_wait() block(Thread,nil) io_read(IO,buf,0,0) io_wait(IO,1,nil) unblock(Thread,fiber) blocking_operation_wait() block(Thread,nil) unblock(Thread,fiber) io_read(IO,buf,0,0) io_read(IO,buf,0,0) io_wait(IO,1,nil) io_close(31) io_read(IO,buf,0,0) 10
+popen: io_wait(IO,1,nil) io_wait(IO,1,nil) io_close(31) process_wait(98214,0) block(Thread,nil) unblock(Thread,fiber) p
+waitpid_nohang: nil process_wait(98216,0) block(Thread,nil) unblock(Thread,fiber) reaped
+wait_any: process_wait(-1,0) block(Thread,nil) unblock(Thread,fiber) Integer
+detach: block(Process::Waiter,nil) unblock(Thread,fiber) Process::Status
+tcp: io_wait(TCPServer,1,nil) io_wait(TCPSocket,5,nil) io_read(TCPSocket,buf,0,0) io_wait(TCPSocket,1,nil) io_write(TCPSocket,buf,0,0) io_read(TCPSocket,buf,0,0) io_wait(TCPSocket,1,nil) io_read(TCPSocket,buf,0,0) [:srv, "ping\n"] io_write(TCPSocket,buf,0,0) io_close(10) io_read(TCPSocket,buf,0,0) [:cli, "pong\n"] io_close(9)
+unix_pair: io_wait(UNIXSocket,1,nil) [:recv, "abcd"]
+socket_connect_timeout: io_wait(Socket,4,f) io_close(11) Errno::ECONNREFUSED
+io_timeout: io_wait(IO,1,nil) HANG
+timeout_read: timeout_after(f,Timeout::ExitException,"execution expired",&) kernel_sleep(f) block(:sleep,f) Timeout::Error
+kernel_select: io_select(Array,nil,nil,f) block(Thread,nil) unblock(Thread,fiber) 1
+monitor: kernel_sleep(f) block(:sleep,f) block(Mutex,nil) unblock(Mutex,fiber) b_in
+thread_queue_cross: block(Queue,nil) unblock(Queue,fiber) [:pop, :from_thread]
+mutex_cross_thread: block(Mutex,nil) unblock(Mutex,fiber) got
+nested_schedule: kernel_sleep(f) block(:sleep,f) inner
+fiber_raise_blocked: block(Queue,nil) poke
+fiber_kill_blocked: block(Queue,nil) ensure

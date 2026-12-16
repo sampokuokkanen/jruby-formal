@@ -1,0 +1,11 @@
+{"pipe puts sync=true" => {lines: 16000, torn: 0, missing: 0, dup: 0}}
+{"pipe puts sync=false" => {lines: 15998, torn: 1, missing: 3, dup: 0}}
+{"pipe write sync=true" => {lines: 16000, torn: 0, missing: 0, dup: 0}}
+{"pipe write sync=false" => {lines: 15999, torn: 2, missing: 6, dup: 2}}
+{"pipe print sync=true" => {lines: 16000, torn: 0, missing: 0, dup: 0}}
+{"pipe print sync=false" => {lines: 16000, torn: 0, missing: 0, dup: 0}}
+{"pipe append sync=true (two-step: tearing allowed)" => {lines: 16000, torn: 0, missing: 0, dup: 0}}
+{"pipe append sync=false (two-step: tearing allowed)" => {lines: 16000, torn: 0, missing: 0, dup: 0}}
+{"pipe syswrite sync=true" => {lines: 16000, torn: 0, missing: 0, dup: 0}}
+{"pipe concurrent gets" => {lines: 14520, torn: 1427, missing: 6792, dup: 4101}}
+{"file append puts" => {lines: 16000, torn: 0, missing: 0, dup: 0}}

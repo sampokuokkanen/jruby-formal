@@ -1,0 +1,8 @@
+redefine method: {stale: 0, backwards: 0}
+include module: {stale: 80, backwards: 0}
+prepend module: {stale: 0, backwards: 0}
+superclass redefine: {stale: 0, backwards: 0}
+singleton redefine: {stale: 0, backwards: 0}
+alias_method: {stale: 0, backwards: 0}
+method_missing: {stale: 80, backwards: 0}
+constant: {stale: 0, backwards: 0}

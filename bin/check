@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Run TLC on every model config and compare with the "\* expect:" line.
+#   bin/check                      all configs
+#   bin/check core/module/prepend_origin/define_race.cfg
+# TLA2TOOLS points at tla2tools.jar (default ~/.cache/tlaplus/tla2tools.jar).
+set -u
+root=$(cd "$(dirname "$0")/.." && pwd)
+jar=${TLA2TOOLS:-$HOME/.cache/tlaplus/tla2tools.jar}
+[ -f "$jar" ] || { echo "tla2tools.jar not found at $jar (set TLA2TOOLS)"; exit 2; }
+
+if [ $# -gt 0 ]; then
+  cfgs=("$@")
+else
+  cfgs=()
+  while IFS= read -r c; do cfgs+=("$c"); done \
+    < <(cd "$root" && find . -name '*.cfg' -not -path './.git/*' | sort)
+fi
+
+failed=0
+for cfg in "${cfgs[@]}"; do
+  dir=$(cd "$root" && cd "$(dirname "$cfg")" && pwd)
+  name=$(basename "$cfg")
+  spec=$(ls "$dir"/*.tla | grep -v _TTrace_ | head -n 1)
+  expect=$(sed -n 's/^\\\* expect: *//p' "$dir/$name" | head -n 1)
+  meta=$(mktemp -d)
+  out=$(cd "$dir" && java -XX:+UseParallelGC -cp "$jar" tlc2.TLC \
+          -workers auto -noGenerateSpecTE -metadir "$meta" -config "$name" "$(basename "$spec")" 2>&1)
+  rm -rf "$meta"
+
+  if grep -q "No error has been found" <<<"$out"; then
+    got=pass
+  elif viol=$(grep -oE "(Invariant|Temporal property|Property) [A-Za-z0-9_]+ (is|was) violated" <<<"$out" | head -n 1) \
+       && [ -n "$viol" ]; then
+    got="fail $(awk '{print $(NF-2)}' <<<"$viol")"
+  elif grep -q "Deadlock reached" <<<"$out"; then
+    got="fail deadlock"
+  else
+    got=error
+  fi
+
+  if [ "$got" = "$expect" ]; then
+    echo "ok    ${cfg#./}  ($got)"
+  else
+    echo "FAIL  ${cfg#./}  expected '$expect', got '$got'"
+    echo "$out" | tail -n 40
+    failed=1
+  fi
+done
+exit $failed

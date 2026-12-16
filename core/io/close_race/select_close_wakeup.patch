@@ -1,0 +1,166 @@
+diff --git a/core/src/main/java/org/jruby/RubyIO.java b/core/src/main/java/org/jruby/RubyIO.java
+index ac2293a016..977bc2ef37 100644
+--- a/core/src/main/java/org/jruby/RubyIO.java
++++ b/core/src/main/java/org/jruby/RubyIO.java
+@@ -2424,6 +2424,7 @@ public class RubyIO extends RubyObject implements IOEncodable, Closeable, Flusha
+             }
+ 
+             fptr.cleanup(runtime, false);
++            fptr.wakeSelectWaiters();
+ 
+             if (fptr.getProcess() != null) {
+                 context.setLastExitStatus(context.nil);
+diff --git a/core/src/main/java/org/jruby/util/io/OpenFile.java b/core/src/main/java/org/jruby/util/io/OpenFile.java
+index a4ac41fc6c..0b477b4761 100644
+--- a/core/src/main/java/org/jruby/util/io/OpenFile.java
++++ b/core/src/main/java/org/jruby/util/io/OpenFile.java
+@@ -176,6 +176,7 @@ public class OpenFile implements Finalizable {
+     protected volatile Set<RubyThread> blockingThreads;
+     // fibers parked in a fiber scheduler's io_wait on this IO. MRI: rb_io's blocking_operations
+     private volatile Set<SchedulerWaiter> schedulerWaiters;
++    private volatile Set<SelectExecutor> selectWaiters;
+ 
+     private final Ptr spPtr = new Ptr();
+     private final Ptr dpPtr = new Ptr();
+@@ -3061,6 +3062,53 @@ public class OpenFile implements Finalizable {
+         }
+     }
+ 
++    /**
++     * Record an IO.select waiting on this IO, so closing the IO can wake it.
++     */
++    public void addSelectWaiter(SelectExecutor select) {
++        Set<SelectExecutor> selectWaiters = this.selectWaiters;
++
++        if (selectWaiters == null) {
++            synchronized (this) {
++                selectWaiters = this.selectWaiters;
++                if (selectWaiters == null) {
++                    this.selectWaiters = selectWaiters = new HashSet<>(1);
++                }
++            }
++        }
++
++        synchronized (selectWaiters) {
++            selectWaiters.add(select);
++        }
++    }
++
++    public void removeSelectWaiter(SelectExecutor select) {
++        Set<SelectExecutor> selectWaiters = this.selectWaiters;
++
++        if (selectWaiters == null) return;
++
++        synchronized (selectWaiters) {
++            selectWaiters.remove(select);
++        }
++    }
++
++    /**
++     * Wake every IO.select waiting on this IO. Call after the descriptor is closed, so the woken select sees it
++     * closed and raises EBADF, like select(2) on a closed descriptor.
++     */
++    public void wakeSelectWaiters() {
++        Set<SelectExecutor> selectWaiters = this.selectWaiters;
++
++        if (selectWaiters == null) return;
++
++        SelectExecutor[] waiters;
++        synchronized (selectWaiters) {
++            waiters = selectWaiters.toArray(SelectExecutor[]::new);
++        }
++
++        for (SelectExecutor select : waiters) select.wakeupClosed();
++    }
++
+     public record SchedulerWaiter(IRubyObject scheduler, RubyThread thread, IRubyObject fiber) {}
+ 
+     /**
+diff --git a/core/src/main/java/org/jruby/util/io/SelectExecutor.java b/core/src/main/java/org/jruby/util/io/SelectExecutor.java
+index 3959654e5b..acd9a33496 100644
+--- a/core/src/main/java/org/jruby/util/io/SelectExecutor.java
++++ b/core/src/main/java/org/jruby/util/io/SelectExecutor.java
+@@ -57,6 +57,10 @@ public class SelectExecutor {
+     }
+ 
+     IRubyObject selectEnd(ThreadContext context) throws IOException {
++        if (waitedFiles != null) {
++            for (OpenFile fptr : waitedFiles) fptr.removeSelectWaiter(this);
++        }
++
+         // Stop wakeups before the selectors go back to the pool, or a late one could land on a selector
+         // another thread has borrowed: https://github.com/jruby/jruby/issues/9981
+         synchronized (wakeupLock) {
+@@ -117,6 +121,7 @@ public class SelectExecutor {
+             readAry = read.convertToArray();
+             for (int i = 0; i < readAry.size(); i++) {
+                 fptr = TypeConverter.ioGetIO(runtime, readAry.eltOk(i)).getOpenFileChecked();
++                addWaitedFile(fptr);
+                 fdSetRead(context, fptr.fd(), readAry.size());
+                 if (fptr.READ_DATA_PENDING() || fptr.READ_CHAR_PENDING()) { /* check for buffered data */
+                     if (pendingReadFDs == null) pendingReadFDs = new ArrayList(1);
+@@ -134,6 +139,7 @@ public class SelectExecutor {
+             for (int i = 0; i < writeAry.size(); i++) {
+                 RubyIO write_io = TypeConverter.ioGetIO(runtime, writeAry.eltOk(i)).GetWriteIO();
+                 fptr = write_io.getOpenFileChecked();
++                addWaitedFile(fptr);
+                 fdSetWrite(context, fptr.fd(), writeAry.size());
+             }
+             if (unselectableWriteFDs != null) {/* ready to go if we can't select */
+@@ -156,8 +162,16 @@ public class SelectExecutor {
+             }
+         }
+ 
++        // register before the last open check, so a close from here on wakes the selectors
++        if (waitedFiles != null) {
++            for (OpenFile waited : waitedFiles) waited.addSelectWaiter(this);
++        }
++        checkWaitedFilesOpen(context);
++
+         int n = threadFdSelect(context);
+ 
++        checkWaitedFilesOpen(context);
++
+         if (n == 0 && pendingReadFDs == null && unselectableReadFDs == null && unselectableWriteFDs == null) return context.nil; /* returns nil on timeout */
+ 
+         RubyArray<?> readReady;
+@@ -238,6 +252,31 @@ public class SelectExecutor {
+         return newArray(context, readReady, writeReady, error);
+     }
+ 
++    private void addWaitedFile(OpenFile fptr) {
++        if (waitedFiles == null) waitedFiles = new ArrayList<>(1);
++        waitedFiles.add(fptr);
++    }
++
++    // select(2) fails with EBADF when one of its descriptors was closed in another thread
++    private void checkWaitedFilesOpen(ThreadContext context) {
++        if (waitedFiles == null) return;
++
++        for (OpenFile fptr : waitedFiles) {
++            if (!fptr.isOpen()) throw context.runtime.newErrnoEBADFError();
++        }
++    }
++
++    /**
++     * Wake this select because one of its IOs was closed. A wakeup before the select starts makes it return at once.
++     */
++    void wakeupClosed() {
++        synchronized (wakeupLock) {
++            if (finished || selectors == null) return;
++
++            for (int i = 0; i < selectors.size(); i++) selectors.get(i).wakeup();
++        }
++    }
++
+     private int maxReadReadySize() {
+         int size = 0;
+         if (readKeyList != null) size += readKeyList.size();
+@@ -592,6 +631,7 @@ public class SelectExecutor {
+     List<ChannelFD> unselectableReadFDs;
+     List<ChannelFD> unselectableWriteFDs;
+     List<ChannelFD> pendingReadFDs;
++    List<OpenFile> waitedFiles;
+     Selector mainSelector = null;
+     List<Selector> selectors = null;
+     List<ENXIOSelector> enxioSelectors = Collections.emptyList();

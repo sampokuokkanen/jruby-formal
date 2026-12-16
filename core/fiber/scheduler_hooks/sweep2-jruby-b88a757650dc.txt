@@ -1,0 +1,36 @@
+TCPServer#accept: TCPSocket
+TCPServer#sysaccept: Integer
+UNIXServer#accept: UNIXSocket
+Socket#accept: "setup SocketError: use ServerSocket for servers (https://github.com/jruby/jruby"
+Socket#sysaccept: "setup SocketError: use ServerSocket for servers (https://github.com/jruby/jruby"
+Socket.accept_loop: TCPSocket
+Socket#recv raw: HANG
+Socket#read raw: "ab"
+Socket#recv_nonblock+wait: "ab"
+UDPSocket#recvfrom_nonblock+wait: "ab"
+Kernel#gets $stdin: "line\n"
+$stdin.read(2): "ab"
+STDIN reopen gets: "x\n"
+IO#readlines: 2
+IO#each_byte.first: 97
+IO#ungetc+read: "za"
+IO#read(nil) until EOF: "ab"
+IO#wait_priority: "NoMethodError: undefined method 'wait_priority' for an instance of IO"
+IO#wait(timeout): IO
+IO.select read: 1
+IO.select write: 1
+Process.wait spawn: :ok
+Process.waitall: 1
+Process.wait2 -1: Process::Status
+Process::Status.wait: Process::Status
+system: true
+backtick: "hi"
+IO.popen read: "p"
+Open3.capture2: "o"
+Thread#join: Thread
+Thread::Queue#pop from thread: 1
+ConditionVariable from thread: :ok
+Kernel#sleep woken by wakeup: fiber blocked, provider ran
+Addrinfo#connect: Socket
+Socket.tcp: Socket
+TCPSocket.new resolv: TCPSocket

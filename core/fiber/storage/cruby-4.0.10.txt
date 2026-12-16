@@ -1,0 +1,25 @@
+probe.rb:15: warning: Fiber#storage= is experimental and may be removed in the future!
+probe.rb:17: warning: Fiber#storage= is experimental and may be removed in the future!
+child fiber inherits: 1
+child write isolated: 1
+thread inherits copy: 1
+thread write isolated: 1
+storage: true shares: 1
+storage: nil empty: nil
+storage: hash: [nil, 5]
+storage: hash string key: "TypeError: wrong argument type String (expected Symbol)"
+Fiber[] string key: nil
+Fiber[]= string key: 1
+storage getter copy: nil
+storage= replaces: [1, nil]
+storage of other fiber: "ArgumentError: Fiber storage can only be accessed from the Fiber it belongs to"
+storage= other fiber: "ArgumentError: Fiber storage can only be accessed from the Fiber it belongs to"
+Fiber[]= nil deletes: {x: 1}
+Enumerator#next sees storage: :en
+lazy storage after Fiber.new: nil
+thread created in fiber inherits fiber storage: 1
+storage: true then thread: 1
+storage frozen hash: "FrozenError: storage must not be frozen"
+storage non-symbol key: "TypeError: wrong argument type Integer (expected Symbol)"
+Fiber[] with Integer: "TypeError: 1 is not a symbol nor a string"
+storage.equal? across calls: false

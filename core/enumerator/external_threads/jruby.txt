@@ -1,0 +1,13 @@
+next in A then next in B: "FiberError: fiber called across threads"
+next main then thread: "FiberError: fiber called across threads"
+peek main, next thread: [1, 1]
+rewind from other thread: 1
+StopIteration result: :done
+next after thread died: "FiberError: fiber called across threads"
+concurrent next 8 threads: [2005, false, {FiberError => 7}]
+next inside Fiber then main: [1, 2]
+generator with Fiber.yield inside: 1
+lazy next across threads: "FiberError: fiber called across threads"
+size of enumerator in thread: 2
+next_values / feed: [:f, nil]
+feed from other thread: [:g, nil]

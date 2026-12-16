@@ -1,0 +1,27 @@
+pipe read(n): "ab"
+pipe readpartial: "ab"
+pipe sysread: HANG
+pipe gets: "ab\n"
+pipe getc: "a"
+pipe getbyte: 97
+pipe readchar: "a"
+pipe each_line.first: "ab\n"
+pipe read_nonblock+wait: "ab"
+pipe pread: Errno::ESPIPE
+unix recv: HANG
+unix recvfrom: HANG
+unix recvmsg: "NotImplementedError: recvmsg is not implemented"
+unix read: "ab"
+unix readpartial: "ab"
+unix sysread: HANG
+unix gets: "ab\n"
+tcp recv: HANG
+tcp recvfrom: HANG
+tcp recvmsg: "NotImplementedError: recvmsg is not implemented"
+tcp read: "ab"
+tcp readpartial: "ab"
+tcp sysread: HANG
+tcp gets: "ab\n"
+udp recv: HANG
+udp recvfrom: HANG
+udp recvmsg: "NotImplementedError: recvmsg is not implemented"

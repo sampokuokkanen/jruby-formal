@@ -1,0 +1,4 @@
+states/
+*.out
+.DS_Store
+*_TTrace_*

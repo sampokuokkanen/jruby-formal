@@ -1,0 +1,17 @@
+close wakes fiber pop: nil
+close wakes fiber push: Thread::Queue::ClosedQueueError
+pop timeout fiber: nil
+push timeout fiber: [nil, 1]
+num_waiting fibers: [3, 0]
+sized num_waiting: [2, 0, 0]
+clear wakes pusher: [:pushed, 1]
+max= grow wakes: [:pushed, 2]
+pop timeout 0 fiber: nil
+non_block raises: ThreadError
+pop from thread while fiber waits: :x
+fiber raise while pop: ["boom", 0]
+fiber kill while pop: [false, 0, 1]
+cv wait timeout fiber: [true, true]
+cv signal fiber from fiber: [0, 1]
+mutex contention fibers: 50
+mutex sleep fiber: [Integer, true]
